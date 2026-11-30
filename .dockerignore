@@ -1,0 +1,14 @@
+# Never send secrets, data, models or certificates into the image build.
+.env
+.venv
+data
+models
+certs
+logs
+output
+*-output
+docs
+tests
+**/__pycache__
+*.log
+.git

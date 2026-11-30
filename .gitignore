@@ -1,0 +1,163 @@
+# ---------------------------------------------------------------
+# Secrets and local configuration (never commit)
+# ---------------------------------------------------------------
+.env
+*.env
+.env.*
+!.env.example
+certs/
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+
+# ---------------------------------------------------------------
+# Personal data: face images, templates, databases, logs
+# ---------------------------------------------------------------
+data/
+uploads/
+enrollment/
+faces/
+models/
+logs/
+*.log
+*.db
+*.sqlite
+*.sqlite3
+*.index
+*.faiss
+*.npy
+*.npz
+*.pkl
+*.y4m
+*.dump
+*.sql.gz
+backups/
+pgdata/
+docs/hybrid-evidence/
+
+# ---------------------------------------------------------------
+# Python
+# ---------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+.ipynb_checkpoints/
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Testing and coverage
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.nox/
+.mypy_cache/
+.ruff_cache/
+
+# ---------------------------------------------------------------
+# Node (front-end tooling, if ever added)
+# ---------------------------------------------------------------
+node_modules/
+npm-debug.log*
+yarn-error.log*
+
+# ---------------------------------------------------------------
+# Docker and build output
+# ---------------------------------------------------------------
+docker-compose.override.yml
+output/
+*-output/
+*.tmp
+*.onnx
+*.zip
+
+# ---------------------------------------------------------------
+# Editors, AI tooling and OS files
+# ---------------------------------------------------------------
+.idea/
+.vscode/
+.claude/
+CLAUDE.md
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---------------------------------------------------------------
+# Video, audio and media production (not part of the app)
+# ---------------------------------------------------------------
+*.mp4
+*.mov
+*.mkv
+*.avi
+*.webm
+*.mp3
+*.wav
+*.m4a
+*.aac
+*.ass
+*.srt
+*.vtt
+*.psd
+*.pptx
+brag*
+build_intro.py
+MUSIC-AND-SOUND.md
+FaceTrack-video/
+recordings/
+thumbnails/
+
+# ---------------------------------------------------------------
+# Assignment, planning and notes files (kept locally only)
+# ---------------------------------------------------------------
+*.docx
+*.pdf
+docs/report/
+docs/lofi/
+docs/ui-polish/
+docs/ARCHITECTURE_MAPPING.md
+docs/REQUIREMENTS_STATUS.md
+docs/PROTOTYPE_LIMITATIONS.md
+PROGRESS*.md
+notes/
+scratch/
+
+# ---------------------------------------------------------------
+# Legacy files from the original project, not used by FaceTrack
+# (kept on disk, left out of the repo; see docs/SENIOR_CODE_MAP.md)
+# ---------------------------------------------------------------
+requirements.txt
+app/gui.py
+app/scripts/camera_stream.py
+app/scripts/enroll_cli.py
+app/services/auto_capture.py
+app/services/cleanup.py
+app/controller/camera.py
+app/controller/enroll.py
+app/controller/recognize.py
