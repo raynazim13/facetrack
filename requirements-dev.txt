@@ -1,0 +1,4 @@
+# Development and testing tools only. Not needed to run FaceTrack.
+# Install with: .venv\Scripts\python -m pip install -r requirements-dev.txt
+-r requirements-min.txt
+playwright==1.65.1   # browser end-to-end test of the kiosk (tests/e2e_kiosk.py), drives the installed Microsoft Edge

@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FaceTrack Kiosk</title>
+  <link rel="stylesheet" href="/static/css/theme.css">
+  <link rel="stylesheet" href="/static/kiosk/kiosk.css">
+</head>
+<body class="kiosk">
+
+<div class="preview-bar" id="previewBar" hidden>
+  <b>Preview mode</b> <span>Sample data only. Nothing is sent to the server or saved.</span>
+  <label>Screen <select id="previewSelect"></select></label>
+</div>
+
+<header class="topbar">
+  <div class="brand">FaceTrack<span class="brand-dot">.</span></div>
+  <div class="topbar-right" id="kioskLabel">Kiosk</div>
+</header>
+
+<main id="app">
+
+  <!-- Setup problem: missing or unknown ?entrance= -->
+  <section class="screen" data-screen="setup" data-cue="Error prevention: the kiosk will not scan until it knows which entrance it is." hidden>
+    <div class="wrap">
+      <h1 class="screen-title">This kiosk is not set up yet</h1>
+      <p class="screen-sub">Open it with the entrance in the address, for example <b>/kiosk?entrance=welcome</b> or <b>/kiosk?entrance=second</b>.</p>
+    </div>
+  </section>
+
+  <!-- 1. Start -->
+  <section class="screen" data-screen="start" data-cue="Match between system and real world: plain language, one clear action." hidden>
+    <div class="wrap">
+      <h1 class="screen-title">Welcome</h1>
+      <p class="screen-sub">Look at the camera to check in or out.</p>
+      <div class="split">
+        <div class="card">
+          <div class="status-line">
+            <h2 class="panel-title">Face scan</h2>
+            <span class="badge" id="cameraBadge">Starting camera</span>
+          </div>
+          <div class="camera-box">
+            <video data-video autoplay playsinline muted></video>
+            <div class="camera-placeholder" data-cam-placeholder>Camera preview</div>
+            <div class="face-frame"></div>
+          </div>
+          <p class="camera-hint" id="cameraHint">Position your face inside the oval.</p>
+          <div class="actions" style="margin-top:16px">
+            <button class="btn btn-primary" style="flex:1" data-action="start-scan" id="startScanBtn">Start face scan</button>
+          </div>
+        </div>
+        <div class="stack">
+          <div class="card">
+            <h2 class="panel-title">Before you scan</h2>
+            <ul class="tips">
+              <li>Look directly at the camera</li>
+              <li>Make sure your face is well lit</li>
+              <li>Remove anything covering your face</li>
+            </ul>
+            <p class="muted small" style="margin-top:14px">To check out, scan again at the end of the day.</p>
+          </div>
+          <button class="btn" data-go="guide-1">First time here? See how it works</button>
+          <button class="btn" data-go="help">I need help</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Camera unavailable (permission denied, no camera, camera busy) -->
+  <section class="screen" data-screen="camera-denied" data-result data-cue="Help users recognise and recover from errors: plain-language reason and another way in." hidden>
+    <div class="wrap">
+      <h1 class="screen-title">The camera is not available</h1>
+      <div class="card result alert-card">
+        <span class="badge badge-alert">Attendance not recorded</span>
+        <h2 style="font-size:34px;margin-top:18px" data-bind="camera_title">FaceTrack cannot use the camera</h2>
+        <p style="margin-top:12px" data-bind="camera_detail">Camera access was blocked on this kiosk.</p>
+        <p class="muted" style="margin-top:12px">You can still record your attendance: ask the front desk.</p>
+        <div class="actions">
+          <button class="btn btn-primary" data-action="retry-camera">Try the camera again</button>
+          <button class="btn" data-go="front-desk">Go to the front desk</button>
+          <button class="btn btn-quiet" data-go="help">I need help</button>
+        </div>
+        <p class="countdown" data-countdown></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. Scanning -->
+  <section class="screen scanning" data-screen="scanning" data-cue="Visibility of system status: scan progress, plain-language status and a way to cancel." hidden>
+    <div class="wrap">
+      <h1 class="screen-title">Look at the camera</h1>
+      <p class="screen-sub">Keep your face inside the frame.</p>
+      <div class="split">
+        <div class="card">
+          <div class="scan-status">
+            <div class="spinner" aria-hidden="true"></div>
+            <div>
+              <p class="status-text" id="scanStatus" role="status" aria-live="polite">Identifying you...</p>
+              <p class="muted small" id="scanHelp">Please stay still. This takes a few seconds.</p>
+            </div>
+          </div>
+          <div class="scan-progress" aria-hidden="true"><i id="scanBar"></i></div>
+          <div class="camera-box">
+            <video data-video autoplay playsinline muted></video>
+            <div class="camera-placeholder" data-cam-placeholder>Face scan in progress</div>
+            <div class="face-frame"></div>
+          </div>
+          <div class="actions" style="justify-content:center;margin-top:8px">
+            <button class="btn" data-action="cancel-scan">Cancel scan</button>
+          </div>
+        </div>
+        <div class="card">
+          <h2 class="panel-title">Your privacy</h2>
+          <p style="margin-top:12px">Your face is matched against registered face templates. No photo is saved. Attendance is saved only after successful identification.</p>
+          <p class="muted small" style="margin-top:14px">Need help? Tap Cancel scan, or ask at the front desk.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Checked in -->
+  <section class="screen" data-screen="checked-in" data-result data-cue="Visibility of system status: confirmation, door state and times shown immediately." hidden>
+    <div class="wrap">
+      <h1 class="screen-title accent">Welcome, <span data-bind="full_name"></span></h1>
+      <p class="who">Employee ID <b data-bind="employee_id"></b> · <b data-bind="department"></b></p>
+      <div class="stack result">
+        <div class="card status-line">
+          <div>
+            <p class="msg">Attendance recorded successfully</p>
+            <p class="muted small" data-help>Need help? Ask at the front desk. To check out, scan again when you leave.</p>
+          </div>
+          <div class="badges">
+            <span class="badge badge-ok">Checked in</span>
+            <span class="door door-anim" data-door></span>
+          </div>
+        </div>
+        <div class="row">
+          <div class="card time-card">
+            <p class="label">Clock-in time</p>
+            <p class="big-time" data-bind="clock_in_time"></p>
+            <p class="muted small" data-bind="clock_in_date"></p>
+          </div>
+          <div class="card time-card">
+            <p class="label">Expected clock-out</p>
+            <p class="big-time" data-bind="expected_time"></p>
+            <p class="muted small">Clock-in time + required 9 hours</p>
+          </div>
+        </div>
+        <div class="card timer-card row">
+          <div><p class="label">Your working time</p><p class="big-time" data-bind="elapsed"></p><p class="muted small">time elapsed</p></div>
+          <div><p class="label">&nbsp;</p><p class="big-time accent" data-bind="remaining"></p><p class="muted small" data-bind="remaining_label">time remaining</p></div>
+        </div>
+      </div>
+      <div class="actions nowrap">
+        <button class="btn btn-dark" data-action="home">Done</button>
+        <p class="countdown" data-countdown style="margin:0"></p>
+        <div class="card guide-offer" data-guide-offer hidden>
+          <p><b>New here?</b> See how it works in 3 steps.</p>
+          <button class="btn" data-go="guide-1">Show me</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. Checked out (also used for "already checked out") -->
+  <section class="screen" data-screen="checked-out" data-result data-cue="Visibility of system status: check-out, door state and working duration are clear." hidden>
+    <div class="wrap">
+      <div class="card result">
+        <div class="status-line">
+          <div class="badges"><span class="label" style="align-self:center">Attendance summary</span>
+            <span class="badge badge-ok" data-bind="checkout_badge">Checked out</span></div>
+          <span class="door door-anim" data-door></span>
+        </div>
+        <h1 class="screen-title accent" style="margin-top:24px" data-bind="checkout_title"></h1>
+        <p class="who">Employee ID <b data-bind="employee_id"></b> · <b data-bind="department"></b></p>
+        <p class="screen-sub" data-bind="checkout_sub">Your attendance record has been updated.</p>
+        <hr style="border:0;border-top:1px solid var(--line);margin:24px 0">
+        <div class="row">
+          <div><p class="label">Clock-in</p><p class="big-time" data-bind="clock_in_time"></p></div>
+          <div><p class="label">Clock-out</p><p class="big-time" data-bind="clock_out_time"></p></div>
+          <div><p class="label">Total working duration</p><p class="big-time accent" data-bind="duration"></p></div>
+        </div>
+        <p class="muted" style="margin-top:22px">If any time looks incorrect, contact the administrator or front desk.</p>
+        <div class="actions">
+          <button class="btn btn-dark" data-action="home">Done</button>
+          <p class="countdown" data-countdown style="margin:0"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. Not identified -->
+  <section class="screen" data-screen="not-identified" data-result data-cue="Help users recognise and recover from errors: plain-language message and a next step." hidden>
+    <div class="wrap">
+      <h1 class="screen-title">We couldn’t identify you</h1>
+      <div class="card result">
+        <span class="badge badge-alert">Attendance not recorded</span>
+        <h2 style="font-size:36px;margin-top:18px">Please try again</h2>
+        <p style="margin-top:10px" data-bind="not_identified_text">We couldn’t match your face to a registered employee. Your attendance has not been recorded.</p>
+        <div class="card" style="margin-top:20px;background:var(--cream)">
+          <h3 style="font-size:24px">Things to try</h3>
+          <ul class="tips two-col">
+            <li>Face the camera directly</li>
+            <li>Remove anything covering your face, such as a mask or sunglasses</li>
+            <li>Check the lighting: avoid strong light behind you</li>
+            <li>Move a little closer</li>
+          </ul>
+        </div>
+        <p class="alert-card card" style="margin-top:18px" data-repeat-fail hidden>
+          <b>This has not worked a few times.</b> Ask the front desk to record your attendance.
+        </p>
+        <div class="actions">
+          <button class="btn btn-primary" data-action="start-scan" data-retry>Try face scan again</button>
+          <button class="btn" data-go="front-desk" data-front>Use front-desk alternative</button>
+        </div>
+        <p class="muted small" style="margin-top:16px" data-trouble>Still having trouble? Contact the front desk or administrator to record attendance manually.</p>
+        <p class="countdown" data-countdown></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. Spoof detected -->
+  <section class="screen" data-screen="spoof" data-result data-cue="Help users recognise and recover from errors: clear reason, door stays locked, a safe next step." hidden>
+    <div class="wrap">
+      <div class="card result alert-card" style="margin-top:20px">
+        <div class="status-line">
+          <span class="badge badge-alert">Attendance not recorded</span>
+          <span class="door locked" data-door-locked></span>
+        </div>
+        <div data-spoof-clear>
+          <h1 class="screen-title" style="margin-top:22px">Live face not detected</h1>
+          <p style="margin-top:12px">Photos, videos and screens can’t be used to check in. Please look at the camera directly. This attempt has been logged.</p>
+        </div>
+        <div data-spoof-borderline hidden>
+          <h1 class="screen-title" style="margin-top:22px">We couldn’t confirm a live face</h1>
+          <p style="margin-top:12px">Try again or use the front desk. Look straight at the camera in good light, without anything covering your face.</p>
+        </div>
+        <p class="alert-card card" style="margin-top:18px" data-repeat-fail hidden>
+          <b>This has not worked a few times.</b> Ask the front desk to record your attendance.
+        </p>
+        <div class="actions">
+          <button class="btn btn-primary" data-action="start-scan" data-retry>Try again</button>
+          <button class="btn" data-go="front-desk" data-front>Use front-desk alternative</button>
+        </div>
+        <p class="countdown" data-countdown></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Scanning paused: the kiosk is locked after repeated failed scans at this entrance -->
+  <section class="screen" data-screen="locked" data-cue="Error prevention: after repeated unsuccessful scans the kiosk pauses, so a scan cannot simply be retried again and again." hidden>
+    <div class="wrap">
+      <div class="card result alert-card" style="margin-top:20px">
+        <div class="status-line">
+          <span class="badge badge-alert">Scanning paused</span>
+          <span class="door locked" data-door-locked></span>
+        </div>
+        <h1 class="screen-title" style="margin-top:22px">Too many unsuccessful scans</h1>
+        <p style="margin-top:12px">For security, this kiosk has paused face scanning. Your attendance has not been recorded. Try again when the timer ends, or go to the front desk now.</p>
+        <p class="label" style="margin-top:22px">Scanning starts again in</p>
+        <p class="big-time accent"><span data-lock-left>30</span> s</p>
+        <div class="actions">
+          <button class="btn btn-primary" data-go="front-desk">Go to the front desk</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7. Already checked in -->
+  <section class="screen" data-screen="already-checked-in" data-result data-cue="Error prevention: duplicate check-ins are blocked, and this screen shows working time any time." hidden>
+    <div class="wrap">
+      <h1 class="screen-title accent">Welcome back, <span data-bind="full_name"></span></h1>
+      <p class="who">Employee ID <b data-bind="employee_id"></b> · <b data-bind="department"></b></p>
+      <div class="card result">
+        <div class="status-line">
+          <span class="badge">Already checked in</span>
+          <span class="door door-anim" data-door></span>
+        </div>
+        <h2 style="font-size:36px;margin-top:16px">You’re already checked in</h2>
+        <p class="muted" style="margin-top:6px">Checked in at <b data-bind="clock_in_time"></b> at <b data-bind="entrance"></b>. No new record was made.</p>
+        <!-- Same layout as the low-fi and the Checked in screen: two time cards, then working time across the full width -->
+        <div class="row" style="margin-top:20px">
+          <div class="card time-card"><p class="label">Clock-in</p><p class="big-time" data-bind="clock_in_time"></p></div>
+          <div class="card time-card"><p class="label">Expected clock-out</p><p class="big-time" data-bind="expected_time"></p></div>
+        </div>
+        <div class="card timer-card row" style="margin-top:20px">
+          <div><p class="label">Working time</p><p class="big-time" data-bind="elapsed"></p><p class="muted small">elapsed</p></div>
+          <div><p class="label">&nbsp;</p><p class="big-time accent" data-bind="remaining"></p><p class="muted small" data-bind="remaining_label">remaining</p></div>
+        </div>
+        <p class="alert-card card" style="margin-top:16px" data-checkout-error hidden></p>
+        <div class="actions">
+          <button class="btn btn-primary" data-action="checkout" id="checkoutBtn">Check out now</button>
+          <button class="btn" data-action="home">Not now</button>
+          <p class="countdown" data-countdown style="margin:0"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8. Front desk -->
+  <section class="screen" data-screen="front-desk" data-result data-cue="User control and freedom: a clear alternative route when face scan is not possible." hidden>
+    <div class="wrap">
+      <div class="card result front-desk-card">
+        <h1 class="screen-title">Please go to the front desk</h1>
+        <p style="margin-top:16px" data-front-desk-text>Ask the front desk to record your attendance. An administrator will add a manual entry for you, with no penalty.</p>
+        <p style="margin-top:12px">Please have your <b>name or employee ID</b> ready.</p>
+        <p class="muted" style="margin-top:12px">Front desk: Level 1 lobby, extension 1100 (sample contact).</p>
+        <div class="actions">
+          <button class="btn btn-dark" data-action="home">Back to start</button>
+          <p class="countdown" data-countdown style="margin:0"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 9 to 11. First-time guide -->
+  <section class="screen" data-screen="guide-1" data-cue="Help and documentation: a short, skippable guide in three steps." hidden>
+    <div class="wrap">
+      <h1 class="screen-title">First-time guide</h1>
+      <p class="screen-sub">A quick introduction to checking in with FaceTrack.</p>
+      <div class="card" style="margin-top:24px">
+        <p class="step-label">STEP 1 OF 3</p>
+        <h2 style="font-size:36px;margin-top:6px">Stand in front of the kiosk</h2>
+        <p class="muted" style="margin-top:6px">Stand comfortably in front of the entrance camera.</p>
+        <div class="guide-body">
+          <div class="illus"><svg viewBox="0 0 100 100" aria-hidden="true"><rect x="22" y="18" width="56" height="44" rx="6" fill="none" stroke="#111" stroke-width="4"/><circle cx="50" cy="40" r="10" fill="none" stroke="#D9541E" stroke-width="4"/><path d="M40 82h20M50 62v20" stroke="#111" stroke-width="4"/></svg></div>
+          <div><p class="label">Face the camera</p><p style="margin-top:8px">Make sure the camera can see your face clearly. You do not need your access card.</p></div>
+        </div>
+        <div class="dots"><i class="on"></i><i></i><i></i></div>
+        <div class="actions guide-actions">
+          <button class="btn btn-primary" data-go="guide-2">Next</button>
+          <button class="btn btn-quiet" data-action="guide-done">Skip</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="screen" data-screen="guide-2" data-cue="Help and documentation: user control with Back and Skip on every step." hidden>
+    <div class="wrap">
+      <h1 class="screen-title">First-time guide</h1>
+      <p class="screen-sub">A quick introduction to checking in with FaceTrack.</p>
+      <div class="card" style="margin-top:24px">
+        <p class="step-label">STEP 2 OF 3</p>
+        <h2 style="font-size:36px;margin-top:6px">Keep your face inside the frame</h2>
+        <p class="muted" style="margin-top:6px">Look at the camera and keep still while FaceTrack identifies you.</p>
+        <div class="guide-body">
+          <div class="illus"><svg viewBox="0 0 100 100" aria-hidden="true"><ellipse cx="50" cy="48" rx="22" ry="30" fill="none" stroke="#D9541E" stroke-width="4" stroke-dasharray="6 5"/><circle cx="50" cy="44" r="11" fill="none" stroke="#111" stroke-width="4"/><path d="M34 74c4-9 28-9 32 0" fill="none" stroke="#111" stroke-width="4"/></svg></div>
+          <div><p class="label">Face in frame</p><p style="margin-top:8px">Follow the on-screen guide until the scan finishes. If it fails, you can try again or use the front desk.</p></div>
+        </div>
+        <div class="dots"><i></i><i class="on"></i><i></i></div>
+        <div class="actions guide-actions">
+          <button class="btn" data-go="guide-1">Back</button>
+          <button class="btn btn-primary" data-go="guide-3">Next</button>
+          <button class="btn btn-quiet" data-action="guide-done">Skip</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="screen" data-screen="guide-3" data-cue="Help and documentation: shows what success looks like before the first scan." hidden>
+    <div class="wrap">
+      <h1 class="screen-title">First-time guide</h1>
+      <p class="screen-sub">A quick introduction to checking in with FaceTrack.</p>
+      <div class="card" style="margin-top:24px">
+        <p class="step-label">STEP 3 OF 3</p>
+        <h2 style="font-size:36px;margin-top:6px" data-guide-step3>Wait for the welcome message</h2>
+        <p class="muted" style="margin-top:6px">Look for “Welcome, [name]” and confirmation that the door is unlocked.</p>
+        <div class="guide-body">
+          <div class="illus"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="30" fill="none" stroke="#111" stroke-width="4"/><path d="M36 51l10 10 18-22" fill="none" stroke="#D9541E" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          <div><p class="label">Confirm success</p><p style="margin-top:8px">Your exact clock-in time, expected clock-out time and running timer will be shown.</p></div>
+        </div>
+        <div class="dots"><i></i><i></i><i class="on"></i></div>
+        <div class="actions guide-actions">
+          <button class="btn" data-go="guide-2">Back</button>
+          <button class="btn btn-primary" data-action="guide-done">Finish guide</button>
+          <button class="btn btn-quiet" data-action="guide-done">Skip</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 12. Help -->
+  <section class="screen" data-screen="help" data-cue="Help and documentation; recognition and recovery from errors." hidden>
+    <div class="wrap">
+      <h1 class="screen-title">Help with FaceTrack</h1>
+      <p class="screen-sub">Quick answers for checking in, checking out and getting assistance.</p>
+      <div class="grid-2">
+        <div class="card"><h2>How do I check in?</h2><p>On the welcome screen, tap Start face scan. Face the camera and wait for “Welcome, [name]”.</p></div>
+        <div class="card"><h2>How do I check out?</h2><p>Scan your face again when you leave, then tap Check out now. FaceTrack shows your clock-out time and working duration.</p></div>
+        <div class="card"><h2>What if I am not identified?</h2><p>Try better lighting, face the camera and scan again. You can always choose the front-desk alternative.</p></div>
+        <div class="card"><h2>Who can help me?</h2><p>Visit the front desk (Level 1 lobby, extension 1100, sample contact) or contact the attendance administrator. Bring your name or employee ID.</p></div>
+      </div>
+      <div class="actions">
+        <button class="btn btn-dark" data-action="home">Back to start</button>
+        <button class="btn" data-go="privacy">See privacy notice</button>
+        <button class="btn" data-go="front-desk">Front-desk assistance</button>
+        <button class="btn btn-quiet" data-go="flow-map">How the kiosk works</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 13. Privacy notice -->
+  <section class="screen privacy" data-screen="privacy" data-cue="Visibility of system status, and user control and freedom: clear purpose, retention, access and opt-out." hidden>
+    <div class="wrap">
+      <h1 class="screen-title">Your privacy and choices</h1>
+      <p class="screen-sub">Please read how FaceTrack uses facial data and attendance records.</p>
+      <div class="card grid-2">
+        <div><h2>What we collect</h2><p>Face photos taken at registration, used once to make a face template and then deleted. The face template (a set of numbers, stored encrypted) for matching. Your check-in and check-out records. Live camera images are used only to identify you and are never saved.</p></div>
+        <div><h2>Why we collect it</h2><p>Attendance recording and authorised office door access only. It is not used for productivity or behaviour monitoring.</p></div>
+        <div><h2>Who can see it</h2><p>Authorised administrators can view attendance records and manage registration. Only you see your working-time timer, here on the kiosk.</p></div>
+        <div><h2>How long it is kept</h2><p>Attendance records are kept for 6 years, subject to company policy. Face data is deleted within 30 days of you leaving the company or withdrawing consent.</p></div>
+        <div><h2>Withdraw or delete</h2><p>Ask the attendance administrator to withdraw your consent and delete your face template. You can check in at the front desk instead, with no penalty.</p></div>
+        <div><h2>Privacy contact</h2><p>Front desk or the attendance and privacy administrator: Level 1 lobby, extension 1100 (sample contact).</p></div>
+      </div>
+      <div class="actions">
+        <button class="btn btn-dark" data-action="home">Back to start</button>
+        <button class="btn" data-go="front-desk">Use front-desk check-in</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 14. Task-flow map -->
+  <section class="screen" data-screen="flow-map" data-cue="Consistency and standards: one map of the primary, error-recovery and alternative routes." hidden>
+    <div class="wrap">
+      <h1 class="screen-title">FaceTrack kiosk task-flow map</h1>
+      <p class="screen-sub">User journey and alternate routes for attendance recording.</p>
+      <div class="flow" role="img" aria-label="Start leads to Scanning. Scanning leads to Checked in, then Check-out; or to Not identified, which can be tried again or leads to the front desk if it keeps failing; or to Live face not detected, which can be retried or leads to the front desk.">
+        <div></div><div></div><div></div><div class="arrow">&#8599;</div><div class="node ok">Checked in</div><div class="arrow">&#8594;</div><div class="node ok">Check-out</div>
+        <div class="node">Start</div><div class="arrow">&#8594;</div><div class="node">Scanning</div><div class="arrow">&#8594;</div><div class="node err">Not identified</div><div class="arrow">&#8594;</div><div class="node">Front desk<br><span class="retry">if it keeps failing</span></div>
+        <div></div><div></div><div></div><div></div><div class="retry">&#8635; Try again (back to Scanning)</div><div></div><div></div>
+        <div></div><div></div><div></div><div class="arrow">&#8600;</div><div class="node err">Live face not detected</div><div class="arrow">&#8594;</div><div class="node">Front desk</div>
+        <div></div><div></div><div></div><div></div><div class="retry">&#8635; Try again (back to Scanning)</div><div></div><div></div>
+      </div>
+      <p class="muted" style="margin-top:32px;max-width:1300px">Unsuccessful scans can be retried. If identification keeps failing, the employee goes to the front desk. Staff who decline face registration can also use the front desk. An employee who is already checked in sees their status and can check out.</p>
+      <div class="actions">
+        <button class="btn btn-dark" data-action="home">Back to start</button>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<p class="cue" id="cue"></p>
+
+<canvas id="grab" width="640" height="480" hidden></canvas>
+<script src="/static/kiosk/kiosk.js"></script>
+</body>
+</html>

@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FaceTrack Admin</title>
+  <link rel="stylesheet" href="/static/css/theme.css">
+  <link rel="stylesheet" href="/static/admin/admin.css">
+</head>
+<body class="admin">
+
+<header class="topbar">
+  <div class="brand">FaceTrack<span class="brand-dot">.</span></div>
+  <div class="topbar-right who-box" id="whoBox" hidden>
+    <span><span id="whoLabel">Admin workspace</span> · <b id="whoName"></b></span>
+    <button class="logout" id="logoutBtn" type="button">Log out</button>
+  </div>
+</header>
+
+<!-- Admin 1: Login -->
+<section class="login-wrap" data-view="login" data-cue="Error prevention: one clear sign-in form; the same message for any wrong username or password." hidden>
+  <form class="card login-card" id="loginForm" novalidate>
+    <h1>Admin login</h1>
+    <div class="notice info" id="loginNotice" hidden></div>
+    <div class="stack" style="gap:14px;margin-top:6px">
+      <div class="field"><label for="loginUser">Username</label><input id="loginUser" autocomplete="username" required></div>
+      <div class="field"><label for="loginPass">Password</label><input id="loginPass" type="password" autocomplete="current-password" required></div>
+    </div>
+    <div class="notice bad" id="loginError" role="alert" hidden></div>
+    <button class="btn btn-primary" style="width:100%;margin-top:18px" type="submit">Log in</button>
+    <p class="hint" style="margin-top:14px">Administrators only. Employees check in at the entrance kiosk and do not need a login.</p>
+  </form>
+</section>
+
+<!-- Logged in as an employee account -->
+<section class="login-wrap" data-view="no-access" data-cue="Consistency and standards: features are restricted by role (FR10)." hidden>
+  <div class="card login-card">
+    <h1>This area is for administrators only</h1>
+    <p>You are logged in as <b data-me></b>, which does not have the admin role. Employees check in and out at the kiosk.</p>
+    <button class="btn btn-dark" style="margin-top:18px" data-logout type="button">Log out</button>
+  </div>
+</section>
+
+<div class="layout" id="shell" hidden>
+  <nav class="sidenav" aria-label="Admin sections">
+    <a href="#/history" data-nav="history">Attendance history</a>
+    <a href="#/employees" data-nav="employees">Employees</a>
+    <a href="#/register" data-nav="register">Register employee</a>
+    <a href="#/dashboard" data-nav="dashboard">Dashboard</a>
+  </nav>
+
+  <main class="content">
+
+    <!-- Admin 2: Attendance history -->
+    <section data-view="history" data-cue="Visibility of system status: filters, record status and export availability are clear." hidden>
+      <div class="status-line" style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap">
+        <div>
+          <h1 class="page-title">Attendance history</h1>
+          <p class="page-sub">Review and manage employee attendance records.</p>
+        </div>
+        <div style="display:flex;gap:12px;align-items:center">
+          <a class="btn btn-sm" href="#/dashboard">Open the dashboard</a>
+          <a class="btn btn-sm btn-dark" href="#/manual">Add manual entry</a>
+        </div>
+      </div>
+      <form class="card filters" id="filterForm" style="padding:16px 18px">
+        <div class="field"><label for="fEmployee">Employee</label><select id="fEmployee"><option value="">All employees</option></select></div>
+        <div class="field"><label for="fDepartment">Department</label><select id="fDepartment"><option value="">All departments</option></select></div>
+        <div class="field"><label for="fFrom">From</label><input id="fFrom" type="date"></div>
+        <div class="field"><label for="fTo">To</label><input id="fTo" type="date"></div>
+        <div class="field"><label for="fStatus">Status</label><select id="fStatus"><option value="">All statuses</option></select></div>
+        <div class="field"><label for="fEntrance">Entrance</label><select id="fEntrance"><option value="">All entrances</option><option>Welcome Door</option><option>Second Door</option></select></div>
+        <div class="btns">
+          <button class="btn btn-sm btn-primary" type="submit">Apply filters</button>
+          <button class="btn btn-sm" type="button" id="resetFilters">Reset</button>
+        </div>
+      </form>
+      <div class="card strip" id="summaryStrip">
+        <div class="item"><span class="num" data-count="total">0</span> records</div>
+        <div class="item"><span class="num" data-count="Complete">0</span> Complete</div>
+        <div class="item"><span class="num" data-count="Missing out">0</span> Missing out</div>
+        <div class="item"><span class="num" data-count="Manually entered">0</span> Manually entered</div>
+        <div class="item"><span class="num" data-count="Checked in">0</span> Checked in</div>
+        <span class="spacer"></span>
+        <a class="btn btn-sm btn-dark" id="exportBtn" href="#">Download Excel (.xlsx)</a>
+      </div>
+      <div class="card table-card">
+        <div class="table-wrap">
+          <table>
+            <thead><tr>
+              <th>Date</th><th>Employee name</th><th>Employee ID</th><th>Department</th><th>Entrance</th>
+              <th>Clock in</th><th>Clock out</th><th>Duration</th><th>Status</th><th>Action</th>
+            </tr></thead>
+            <tbody id="historyBody"></tbody>
+          </table>
+        </div>
+        <div class="table-foot">
+          <span id="historyCount" role="status" aria-live="polite">Loading records...</span>
+          <span class="hint" id="exportHint">The Excel file uses the same filters.</span>
+        </div>
+      </div>
+      <p class="hint" style="margin-top:10px">Attendance records are available to authorised administrators only. Times are Kuala Lumpur time. Working time is shown only once a record has a clock-out.</p>
+    </section>
+
+    <!-- Admin 3: Manual entry -->
+    <section data-view="manual" data-cue="Error prevention: reason required, the current and original values are shown, and every change is logged." hidden>
+      <h1 class="page-title" id="manualTitle">Add or edit entry</h1>
+      <p class="page-sub">Use this when a record is missing or incorrect. Every change is logged.</p>
+      <div class="two-col">
+        <form class="card" id="manualForm" novalidate>
+          <div class="grid-form">
+            <div class="field full" data-field="employee_id"><label for="mEmployee">Employee</label><select id="mEmployee" required><option value="">Select employee</option></select><span class="err"></span></div>
+            <div class="field" data-field="date"><label for="mDate">Date</label><input id="mDate" type="date" required><span class="err"></span></div>
+            <div class="field" data-field="entrance"><label for="mEntrance">Entrance</label><select id="mEntrance" required><option value="">Select entrance</option><option>Welcome Door</option><option>Second Door</option></select><span class="err"></span></div>
+            <div class="field" data-field="clock_in"><label for="mIn">Clock-in time</label><input id="mIn" type="time" required><span class="err"></span></div>
+            <div class="field" data-field="clock_out"><label for="mOut">Clock-out time <span class="hint">(optional)</span></label><input id="mOut" type="time"><span class="err"></span></div>
+            <div class="field full" data-field="reason"><label for="mReason">Reason (required)</label><textarea id="mReason" required placeholder="For example: forgot to check out, confirmed by manager"></textarea><span class="err"></span></div>
+          </div>
+          <dl class="kv" style="margin-top:14px">
+            <dt>Entered by</dt><dd data-me></dd>
+            <dt>Date and time of entry</dt><dd>Recorded automatically when you save</dd>
+          </dl>
+          <div class="notice bad" id="manualError" role="alert" hidden></div>
+          <div class="dialog-actions">
+            <button class="btn btn-sm btn-primary" type="submit">Save entry</button>
+            <a class="btn btn-sm" href="#/history">Cancel</a>
+          </div>
+        </form>
+        <div class="stack" style="gap:16px">
+          <div class="card">
+            <h2 class="section-title">Existing record for this day</h2>
+            <p class="hint" id="existingNone">Choose an employee and a date to see whether a record already exists.</p>
+            <div class="record-box" id="existingBox" hidden><dl class="kv" id="existingKv"></dl></div>
+            <p class="hint" id="existingNote" style="margin-top:10px" hidden>Saving will change this record. It will be marked "Manually entered".</p>
+          </div>
+          <div class="card" id="originalCard" hidden>
+            <h2 class="section-title">Original value (kept)</h2>
+            <div class="record-box"><dl class="kv" id="originalKv"></dl></div>
+            <p class="hint" style="margin-top:10px">This is the record as it was before the first manual change. It is never overwritten.</p>
+          </div>
+          <p class="hint">The original value is kept on the record and the change is written to the audit log with your name and the time.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Admin 4: Register employee -->
+    <section data-view="register" data-cue="Error prevention and privacy: consent and identity checks come before face-photo registration." hidden>
+      <h1 class="page-title" id="registerTitle">Register employee</h1>
+      <p class="page-sub" id="registerSub">Create an employee profile and register face photos.</p>
+      <div class="two-col">
+        <form class="card" id="detailsForm" novalidate>
+          <h2 class="section-title">Employee details</h2>
+          <div class="grid-form">
+            <div class="field full" data-field="full_name"><label for="dName">Full name</label><input id="dName" autocomplete="off" required placeholder="Enter full name"><span class="err"></span></div>
+            <div class="field" data-field="employee_id"><label for="dId">Employee ID</label><input id="dId" autocomplete="off" required placeholder="For example EMP-1001"><span class="err"></span></div>
+            <div class="field" data-field="department"><label for="dDept">Department</label><select id="dDept" required><option value="">Select department</option></select><span class="err"></span></div>
+            <div class="field" data-field="work_email"><label for="dEmail">Work email</label><input id="dEmail" type="email" autocomplete="off" placeholder="name@company.com"><span class="err"></span></div>
+            <div class="field" data-field="role"><label for="dRole">Role</label><select id="dRole"><option value="employee">Employee</option><option value="admin">Admin</option></select><span class="err"></span></div>
+          </div>
+          <div class="notice bad" id="detailsError" role="alert" hidden></div>
+          <div class="notice ok" id="detailsOk" hidden></div>
+          <button class="btn btn-sm btn-primary" style="width:100%;margin-top:16px" type="submit" id="saveDetailsBtn">Save employee details</button>
+          <p class="hint" style="margin-top:8px">Step 1: save details. Step 2: upload photos.</p>
+        </form>
+
+        <form class="card" id="faceForm" novalidate>
+          <h2 class="section-title">Upload face photos</h2>
+          <div class="locked-note" id="faceLocked">Save the employee details first. Photos stay locked until consent and the identity check are confirmed.</div>
+          <div class="for-who" id="faceFor" hidden></div>
+          <div class="checks">
+            <label><input type="checkbox" id="cConsent" disabled> The employee has been informed how their facial data will be collected and used, and has given consent.</label>
+            <label><input type="checkbox" id="cIdentity" disabled> I have checked the employee's identity (ID card).</label>
+          </div>
+          <div data-photo="front" class="photo-row"><div class="thumb" data-thumb>PHOTO</div>
+            <div class="field"><label>Front-facing photo (required)</label><input type="file" accept="image/jpeg,image/png" disabled data-input><span class="photo-result" data-result></span></div></div>
+          <div data-photo="left" class="photo-row"><div class="thumb" data-thumb>PHOTO</div>
+            <div class="field"><label>Left (optional)</label><input type="file" accept="image/jpeg,image/png" disabled data-input><span class="photo-result" data-result></span></div></div>
+          <div data-photo="right" class="photo-row"><div class="thumb" data-thumb>PHOTO</div>
+            <div class="field"><label>Right (optional)</label><input type="file" accept="image/jpeg,image/png" disabled data-input><span class="photo-result" data-result></span></div></div>
+          <p class="hint" style="margin-top:12px">Recent photo · Face clearly visible · Good lighting · No mask or sunglasses · One person only (JPEG or PNG).<br>Photos are deleted as soon as the face template is created. Nothing is kept in this browser.</p>
+          <div class="notice" id="faceResult" role="status" hidden></div>
+          <button class="btn btn-sm btn-primary" style="margin-top:14px" type="submit" id="registerFaceBtn" disabled>Register face</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- Admin 6: Dashboard (aggregates only, NFR10) -->
+    <section data-view="dashboard" data-cue="Visibility of system status: one set of filters drives every figure, and each chart has a data table." hidden>
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap">
+        <div>
+          <h1 class="page-title">Dashboard <span class="sample-badge" id="sampleBadge" hidden>Sample data</span></h1>
+          <p class="page-sub">Attendance patterns for the selected period. For attendance management only: totals and averages, never individual tracking.</p>
+        </div>
+        <a class="btn btn-sm btn-dark" id="powerBiBtn" href="#">Export for Power BI (.xlsx)</a>
+      </div>
+
+      <form class="card dash-filters" id="dashFilters">
+        <div class="field"><label for="dbDept">Department</label><select id="dbDept"><option value="">All departments</option></select></div>
+        <div class="field"><label for="dbFrom">From</label><input id="dbFrom" type="date"></div>
+        <div class="field"><label for="dbTo">To</label><input id="dbTo" type="date"></div>
+        <div class="presets" role="group" aria-label="Quick periods">
+          <button type="button" class="btn btn-sm" data-preset="7">Last 7 days</button>
+          <button type="button" class="btn btn-sm" data-preset="30">Last 30 days</button>
+          <button type="button" class="btn btn-sm" data-preset="90">Last 90 days</button>
+        </div>
+        <button class="btn btn-sm btn-primary" type="submit">Apply</button>
+      </form>
+      <p class="hint" id="dashPeriod" role="status" aria-live="polite"></p>
+
+      <div class="tiles" id="dashTiles">
+        <div class="card tile tile-hero">
+          <p class="tile-label">Average clock-in</p>
+          <p class="tile-value accent" data-k="avg_clock_in">-</p>
+          <p class="tile-note" data-k="avg_note"></p>
+        </div>
+        <div class="card tile">
+          <p class="tile-label">On time</p>
+          <p class="tile-value" data-k="on_time_share">-</p>
+          <p class="tile-note" data-k="on_time_note"></p>
+        </div>
+        <div class="card tile">
+          <p class="tile-label">Average working day</p>
+          <p class="tile-value" data-k="avg_duration">-</p>
+          <p class="tile-note" data-k="duration_note"></p>
+        </div>
+        <div class="card tile">
+          <p class="tile-label">Missing out</p>
+          <p class="tile-value" data-k="missing_out">-</p>
+          <p class="tile-note">records in the period with a clock-in but no clock-out</p>
+        </div>
+        <div class="card tile tile-today">
+          <p class="tile-label" data-k="today_label">Today</p>
+          <dl class="today-list">
+            <div><dt>Checked in now</dt><dd data-k="checked_in_now">-</dd></div>
+            <div><dt>Already checked out</dt><dd data-k="checked_out">-</dd></div>
+            <div><dt>Not checked in yet</dt><dd data-k="not_checked_in">-</dd></div>
+          </dl>
+          <p class="tile-note" data-k="today_note"></p>
+        </div>
+      </div>
+
+      <div class="chart-grid">
+        <figure class="card chart-card">
+          <figcaption><h2 class="chart-title">Clock-ins by hour of day</h2>
+            <p class="chart-sub">Number of clock-ins that started in each hour, Kuala Lumpur time. The busiest hour is highlighted.</p></figcaption>
+          <div class="chart" id="histChart"></div>
+          <details class="data-table"><summary>Show data table</summary>
+            <table><thead><tr><th>Hour</th><th>Clock-ins</th></tr></thead><tbody id="histTable"></tbody></table></details>
+        </figure>
+        <figure class="card chart-card">
+          <figcaption><h2 class="chart-title">On time vs late</h2>
+            <p class="chart-sub" data-k="late_sub">Share of clock-ins in the period.</p></figcaption>
+          <div class="chart" id="lateChart"></div>
+          <form class="cutoff" id="cutoffForm">
+            <div class="field"><label for="cutoffInput">Late means a clock-in after</label><input id="cutoffInput" type="time" required></div>
+            <button class="btn btn-sm" type="submit">Save cutoff</button>
+          </form>
+          <p class="hint">The cutoff is a shared setting and applies to the whole dashboard and the Power BI export.</p>
+        </figure>
+      </div>
+
+      <figure class="card chart-card" style="margin-top:16px">
+        <figcaption><h2 class="chart-title">Average clock-in time by department</h2>
+          <p class="chart-sub">Each dot is a department's average. The orange line is the average for all selected records; the grey line is the late cutoff.</p></figcaption>
+        <div class="chart" id="deptChart"></div>
+        <div class="table-wrap" style="max-height:none;min-height:0;margin-top:8px">
+          <table>
+            <caption class="sr-only">Department figures for the selected period</caption>
+            <thead><tr><th>Department</th><th>Records</th><th>Average clock-in</th><th>Late</th><th>Average working day</th><th>Missing out</th></tr></thead>
+            <tbody id="deptTable"></tbody>
+          </table>
+        </div>
+      </figure>
+      <p class="hint" style="margin-top:10px">All times are Kuala Lumpur time. Figures are calculated from the attendance records; nothing on this page updates by itself. FaceTrack data is used for attendance and door access only, not for productivity or performance tracking (NFR10).</p>
+    </section>
+
+    <!-- Admin 5: Employees -->
+    <section data-view="employees" data-cue="User control and freedom: administrators can manage employee face data and review its status." hidden>
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap">
+        <div>
+          <h1 class="page-title">Employees</h1>
+          <p class="page-sub">Manage employee profiles and registered face data.</p>
+        </div>
+        <div style="display:flex;gap:12px;align-items:flex-end">
+          <div class="field search-field"><label for="eSearch">Search</label>
+            <input id="eSearch" type="search" placeholder="Name or employee ID" autocomplete="off" aria-controls="employeeBody"></div>
+          <div class="field"><label for="eDept">Department</label><select id="eDept"><option value="">All departments</option></select></div>
+          <a class="btn btn-sm btn-dark" href="#/register">Register employee</a>
+        </div>
+      </div>
+      <div class="card table-card">
+        <div class="table-wrap" style="max-height:calc(100vh - 318px)">
+          <table>
+            <thead><tr><th>Employee</th><th>ID</th><th>Department</th><th>Role</th><th>Face status</th><th>Actions</th></tr></thead>
+            <tbody id="employeeBody"></tbody>
+          </table>
+        </div>
+        <div class="table-foot"><span id="employeeCount" role="status" aria-live="polite">Loading employees...</span></div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- Admin 5b: Delete face data confirmation -->
+<dialog id="deleteDialog" aria-labelledby="deleteTitle">
+  <form method="dialog" class="dialog-body" id="deleteForm">
+    <h2 id="deleteTitle">Delete face data?</h2>
+    <p>This permanently deletes, for <b data-del="who"></b>:</p>
+    <ul>
+      <li>their encrypted face template, so they can no longer check in by face;</li>
+      <li>their consent and identity-check record (registering again needs new consent).</li>
+    </ul>
+    <p><b>Kept:</b> the employee's details and all of their attendance records. They can still check in at the front desk.</p>
+    <div class="field" style="margin-top:14px"><label for="delReason">Reason <span class="hint">(optional, saved in the audit log)</span></label>
+      <input id="delReason" placeholder="For example: left the company"></div>
+    <div class="checks" style="margin-top:12px"><label><input type="checkbox" id="delWithdrawn"> The employee has withdrawn consent</label></div>
+    <p class="hint">This deletion is recorded in the audit log with your name and the time. It cannot be undone.</p>
+    <div class="notice bad" id="deleteError" role="alert" hidden></div>
+    <div class="dialog-actions">
+      <button class="btn btn-sm btn-dark" value="confirm" id="deleteConfirm">Delete face data</button>
+      <button class="btn btn-sm" value="cancel" formnovalidate>Cancel</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Manual entry confirmation -->
+<dialog id="manualDialog" aria-labelledby="manualConfirmTitle">
+  <form method="dialog" class="dialog-body">
+    <h2 id="manualConfirmTitle">Save this entry?</h2>
+    <dl class="kv" id="manualConfirmKv"></dl>
+    <p class="hint" style="margin-top:12px" id="manualConfirmNote"></p>
+    <div class="dialog-actions">
+      <button class="btn btn-sm btn-primary" value="confirm" id="manualConfirm">Save entry</button>
+      <button class="btn btn-sm" value="cancel">Go back and edit</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="chart-tip" id="chartTip" role="tooltip" hidden></div>
+<div class="notice toast" id="toast" role="status" aria-live="polite" hidden></div>
+<p class="cue" id="cue"></p>
+<script src="/admin/zone.js"></script>
+<script src="/static/admin/admin.js"></script>
+</body>
+</html>

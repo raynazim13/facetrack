@@ -1,0 +1,159 @@
+/* FaceTrack kiosk layout. Landscape; tuned for 1920x1080 and 1366x768.
+   Body text is 20px or larger; key times are 36px or larger. */
+body.kiosk { font-size: 22px; line-height: 1.45; display: flex; flex-direction: column; min-height: 100vh; }
+.kiosk main { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+
+.screen { flex: 1; display: flex; flex-direction: column; padding: 32px 0 16px; }
+.wrap { width: min(1560px, calc(100vw - 96px)); margin: 0 auto; }
+
+.screen-title { font-size: 52px; font-weight: 800; letter-spacing: -.02em; }
+.screen-title.accent { color: var(--orange); }
+.screen-sub { margin-top: 8px; color: var(--muted); font-size: 24px; }
+.who { margin-top: 10px; font-size: 22px; color: var(--muted); }
+.who b { color: var(--ink); }
+.muted { color: var(--muted); }
+.small { font-size: 20px; }
+.label { font-size: 18px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+/* Kiosk viewing distance: status badges and the cue strip no smaller than 18px */
+.kiosk .badge { font-size: 18px; }
+.kiosk .cue { font-size: 18px; }
+
+.row { display: flex; gap: 24px; align-items: stretch; }
+.row > * { flex: 1; }
+.stack { display: flex; flex-direction: column; gap: 20px; }
+.actions { display: flex; gap: 20px; flex-wrap: wrap; align-items: center; margin-top: 28px; }
+.actions .btn { min-width: 280px; }
+
+/* Start and scanning: camera panel + side panel */
+.split { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(320px, 1fr); gap: 32px; margin-top: 24px; flex: 1; min-height: 0; }
+.panel-title { font-size: 28px; font-weight: 800; }
+.camera-box {
+  position: relative; margin: 16px auto 12px; max-width: 100%;
+  height: clamp(220px, calc(100vh - 610px), 600px); aspect-ratio: 4 / 3;
+  background: #1c1b19; border-radius: 12px; overflow: hidden;
+}
+.camera-box video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); display: block; }
+.camera-placeholder {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  color: var(--cream); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; text-align: center; padding: 24px;
+}
+.face-frame {
+  position: absolute; left: 50%; top: 50%; width: 42%; aspect-ratio: 3 / 4; transform: translate(-50%, -52%);
+  border: 4px dashed rgba(243, 238, 227, .9); border-radius: 50%; pointer-events: none;
+}
+.scanning .camera-box { height: clamp(200px, calc(100vh - 620px), 540px); }
+/* Scanning: the oval is drawn solid, so the placeholder label sits below it, not across it */
+.scanning .camera-placeholder { align-items: flex-end; padding-bottom: 16px; font-size: 18px; }
+.scanning .face-frame { border-style: solid; border-color: var(--orange); animation: pulse 1.4s ease-in-out infinite; }
+@keyframes pulse { 50% { box-shadow: 0 0 0 10px rgba(217, 84, 30, .25); } }
+.camera-hint { text-align: center; color: var(--muted); }
+.tips { margin: 14px 0 0; padding-left: 1.1em; }
+.tips li { margin: 10px 0; }
+
+.scan-status { display: flex; align-items: center; gap: 20px; margin-top: 8px; }
+.scan-status .status-text { font-size: 28px; font-weight: 800; }
+.scan-progress { height: 8px; border-radius: 4px; background: var(--orange-soft); overflow: hidden; margin-top: 12px; }
+.scan-progress > i { display: block; height: 100%; width: 0; background: var(--orange); transition: width .25s linear; }
+
+/* Result screens */
+.result { margin-top: 24px; }
+.status-line { display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+.status-line .msg { font-size: 30px; font-weight: 800; }
+.badges { display: flex; gap: 12px; flex-wrap: wrap; }
+.time-card .label { margin-bottom: 4px; }
+.big-time { font-size: 60px; font-weight: 800; letter-spacing: -.01em; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.big-time.accent { color: var(--orange); }
+.timer-card .big-time { font-size: 64px; }
+.timer-card .done { color: var(--orange-text); font-weight: 800; }
+
+.door {
+  display: inline-flex; align-items: center; gap: 12px; padding: 10px 18px; border-radius: 999px;
+  background: var(--ok-soft); color: var(--ok); border: 2px solid var(--ok); font-weight: 800; font-size: 18px;
+  letter-spacing: .04em; text-transform: uppercase;
+}
+.door svg { width: 26px; height: 26px; }
+.door.locked { background: var(--orange-soft); color: var(--orange-text); border-color: var(--orange-text); }
+.door .sim { font-weight: 600; text-transform: none; letter-spacing: 0; opacity: .85; }
+.door-anim svg .shackle { transform-origin: 70% 40%; animation: unlock .7s ease-out .2s both; }
+@keyframes unlock { from { transform: translateY(0) rotate(0); } to { transform: translateY(-3px) rotate(-28deg); } }
+
+.guide-offer { display: flex; align-items: center; gap: 20px; margin-left: auto; padding: 12px 14px 12px 24px; background: var(--orange-soft); border-color: transparent; }
+.guide-offer p { font-size: 20px; }
+.actions.nowrap { flex-wrap: nowrap; }
+.actions.nowrap .btn { min-width: 200px; }
+
+.countdown { margin-top: 18px; color: var(--muted); font-size: 20px; }
+.countdown b { color: var(--ink); font-variant-numeric: tabular-nums; }
+
+.alert-card { border-left: 8px solid var(--orange); }
+/* Front desk: one centred card, as in the low-fi */
+.front-desk-card { max-width: 1100px; margin: 72px auto 0; padding: 48px 56px; }
+
+/* Guide */
+.guide-body { display: grid; grid-template-columns: 360px 1fr; gap: 36px; align-items: center; margin-top: 20px; }
+.illus { background: var(--cream); border-radius: 12px; aspect-ratio: 4 / 3; display: flex; align-items: center; justify-content: center; }
+.illus svg { width: 55%; height: auto; }
+.dots { display: flex; gap: 10px; margin-top: 24px; }
+.dots i { width: 48px; height: 8px; border-radius: 4px; background: var(--line); }
+.dots i.on { background: var(--orange); }
+/* Guide buttons as in the low-fi: Back, main action, then Skip as a text link */
+.guide-actions { justify-content: flex-end; }
+.guide-actions .btn-quiet { min-width: 0; padding: 0 20px; }
+.step-label { font-size: 18px; font-weight: 800; letter-spacing: .08em; color: var(--muted); }
+
+/* Help and privacy grids */
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 28px; }
+.grid-2 h2 { font-size: 28px; margin-bottom: 10px; }
+.privacy .grid-2 { gap: 18px 48px; }
+.privacy .grid-2 p { font-size: 20px; }
+
+/* Task-flow map */
+.flow { display: grid; grid-template-columns: repeat(7, auto); align-items: center; justify-content: start; gap: 18px 22px; margin-top: 36px; }
+.node { background: var(--card); border: 2px solid var(--ink); border-radius: 12px; padding: 18px 24px; font-weight: 800; min-width: 220px; }
+.node.ok { border-color: var(--ok); }
+.node.err { border-color: var(--orange-text); }
+.arrow { font-size: 36px; font-weight: 800; color: var(--muted); text-align: center; }
+.retry { color: var(--muted); font-size: 20px; }
+
+/* Preview toolbar (preview mode only) */
+.preview-bar {
+  display: flex; align-items: center; gap: 16px; padding: 8px 40px; background: var(--orange-soft);
+  border-bottom: 2px solid var(--orange); font-size: 18px;
+}
+.preview-bar select { font: inherit; font-size: 18px; padding: 4px 8px; }
+
+/* Smaller laptop screens (1366x768): tighten spacing, keep minimum sizes */
+@media (max-height: 820px) {
+  .topbar { height: 56px; }
+  .screen { padding: 16px 0 8px; }
+  .screen-title { font-size: 40px; }
+  .screen-sub { font-size: 21px; margin-top: 4px; }
+  .who { margin-top: 4px; }
+  .card { padding: 16px 22px; }
+  .front-desk-card { margin-top: 32px; padding: 28px 36px; }
+  .result { margin-top: 14px; }
+  .stack { gap: 12px; }
+  .row { gap: 16px; }
+  .status-line .msg { font-size: 26px; }
+  .big-time { font-size: 44px; }
+  .timer-card .big-time { font-size: 46px; }
+  .split { margin-top: 12px; gap: 24px; }
+  .camera-box { height: clamp(200px, calc(100vh - 480px), 600px); margin: 10px auto 8px; }
+  .scanning .camera-box { height: clamp(180px, calc(100vh - 500px), 540px); }
+  .actions { margin-top: 14px; }
+  .btn { min-height: 56px; }
+  .cue { margin-bottom: 8px; padding: 6px 14px; }
+  .preview-bar { padding: 4px 32px; }
+  .grid-2 { margin-top: 18px; gap: 18px; }
+  .privacy .grid-2 p { font-size: 20px; }
+  .guide-body { grid-template-columns: 280px 1fr; }
+  .privacy .grid-2 { grid-template-columns: repeat(3, 1fr); gap: 14px 32px; margin-top: 14px; }
+  .privacy .grid-2 h2 { font-size: 24px; margin-bottom: 6px; }
+  .tips.two-col { display: grid; grid-template-columns: 1fr 1fr; column-gap: 40px; }
+  .tips li { margin: 6px 0; }
+}
+@media (max-width: 1400px) {
+  .wrap { width: calc(100vw - 64px); }
+  .node { min-width: 180px; padding: 14px 18px; }
+  .flow { gap: 14px 14px; }
+}

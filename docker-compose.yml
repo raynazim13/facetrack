@@ -1,0 +1,213 @@
+# FaceTrack hybrid deployment, simulated on one machine (docs/HYBRID_DESIGN.md).
+#
+#   docker compose up -d            start everything (office zone and cloud zone)
+#   docker compose down             stop (data is kept in the named volumes)
+#   docker compose stop cloud-api   simulate a cloud outage (the kiosk keeps working)
+#
+# Before the first start: run scripts/make_dev_cert.py (TLS certificate in certs/) and start
+# the app once on the host, or run `python -c "import app.core.config"`, so .env holds the
+# generated secrets. See docs/RUN_GUIDE.md for the cold-boot order.
+#
+# Zones and networks:
+#   office zone: office-api, office-db, office-backup on edge-net (internal, no route out)
+#   cloud zone:  cloud-api, cloud-db, cloud-backup on cloud-net (internal, no route out)
+#   link-net joins only office-api and cloud-api (stands in for the office internet link)
+# office-db is only on edge-net and cloud-db only on cloud-net, so neither database can be
+# reached from the other zone. Face photos, frames and embeddings never leave the office zone.
+#
+# TLS everywhere: the APIs serve HTTPS with certs/dev-cert.pem (self-signed, also valid for
+# the container names), office-api checks cloud-api's certificate, and both databases refuse
+# connections without TLS (docker/postgres/pg_hba.conf). Each container receives only the
+# secrets it needs: FERNET_KEY goes to office-api only.
+name: facetrack
+
+x-postgres: &postgres
+  image: pgvector/pgvector:pg17
+  restart: unless-stopped
+  # PostgreSQL insists that its private key is owned by the postgres user and not readable
+  # by others; Windows bind mounts cannot keep that, so the key is copied in at start.
+  command:
+    - bash
+    - -c
+    - |
+      test -f /certs-src/dev-cert.pem -a -f /certs-src/dev-key.pem || { echo "Run scripts/make_dev_cert.py first"; exit 1; }
+      install -o postgres -g postgres -m 600 /certs-src/dev-key.pem /var/lib/postgresql/server.key
+      install -o postgres -g postgres -m 644 /certs-src/dev-cert.pem /var/lib/postgresql/server.crt
+      exec docker-entrypoint.sh postgres -c ssl=on -c ssl_min_protocol_version=TLSv1.2 -c ssl_cert_file=/var/lib/postgresql/server.crt -c ssl_key_file=/var/lib/postgresql/server.key -c hba_file=/etc/postgresql/pg_hba.conf
+  healthcheck:
+    test: ["CMD-SHELL", "pg_isready -U facetrack -d $${POSTGRES_DB}"]
+    interval: 5s
+    timeout: 3s
+    retries: 30
+
+x-backup: &backup
+  image: pgvector/pgvector:pg17
+  restart: unless-stopped
+  # Daily pg_dump over TLS, the last 7 kept. The first dump runs at start.
+  entrypoint:
+    - bash
+    - -c
+    - |
+      mkdir -p /backups
+      while true; do
+        f=/backups/$${PGDATABASE}-$$(date +%Y%m%d-%H%M%S).dump
+        if pg_dump -Fc -f "$$f"; then echo "backup written: $$f"; else echo "backup failed"; rm -f "$$f"; fi
+        ls -1t /backups/*.dump 2>/dev/null | tail -n +8 | xargs -r rm -f
+        sleep 86400
+      done
+
+services:
+  # ── Office zone (on premise) ────────────────────────────────────────────
+  office-db:
+    <<: *postgres
+    container_name: office-db
+    environment:
+      POSTGRES_DB: facetrack_office
+      POSTGRES_USER: facetrack
+      POSTGRES_PASSWORD: ${OFFICE_DB_PASSWORD:?Set OFFICE_DB_PASSWORD in .env (see docs/RUN_GUIDE.md)}
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C"
+    volumes:
+      - office-pgdata:/var/lib/postgresql/data
+      - ./certs:/certs-src:ro
+      - ./docker/postgres/pg_hba.conf:/etc/postgresql/pg_hba.conf:ro
+    networks: [edge-net]
+
+  office-api:
+    build: {context: ., dockerfile: docker/app/Dockerfile}
+    image: facetrack-app:hybrid
+    container_name: office-api
+    restart: unless-stopped
+    environment:
+      FACETRACK_ROLE: office
+      PORT: "8000"
+      DATABASE_URL: postgresql://facetrack:${OFFICE_DB_PASSWORD}@office-db:5432/facetrack_office?sslmode=verify-full&sslrootcert=/certs/dev-cert.pem
+      FERNET_KEY: ${FERNET_KEY:?Set FERNET_KEY in .env}      # office only: encrypts embeddings
+      SESSION_SECRET: ${SESSION_SECRET:?Set SESSION_SECRET in .env}  # checks the admin JWT signature
+      SYNC_SERVICE_TOKEN: ${SYNC_SERVICE_TOKEN:?Set SYNC_SERVICE_TOKEN in .env}
+      CLOUD_API_URL: https://cloud-api:8443
+      SYNC_CA_FILE: /certs/dev-cert.pem
+      CLOUD_PUBLIC_URL: https://localhost:8443
+      MODEL_DIR: /app/models
+      ANTISPOOF_MODEL: /app/models/antispoof/best_model_quantized.onnx
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - ./models:/app/models:ro
+      - ./certs:/certs:ro
+    networks: [edge-net, link-net]
+    # Only office-db: check-in must work while the cloud is down.
+    depends_on:
+      office-db: {condition: service_healthy}
+    healthcheck: &apihealth
+      test: ["CMD", "python", "-c", "import os,ssl,urllib.request as u; u.urlopen('https://localhost:'+os.environ['PORT']+'/', context=ssl._create_unverified_context(), timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+
+  office-backup:
+    <<: *backup
+    container_name: office-backup
+    environment:
+      PGHOST: office-db
+      PGDATABASE: facetrack_office
+      PGUSER: facetrack
+      PGPASSWORD: ${OFFICE_DB_PASSWORD:?Set OFFICE_DB_PASSWORD in .env}
+      PGSSLMODE: verify-full
+      PGSSLROOTCERT: /certs/dev-cert.pem
+    volumes:
+      - office-backups:/backups
+      - ./certs/dev-cert.pem:/certs/dev-cert.pem:ro
+    networks: [edge-net]
+    depends_on:
+      office-db: {condition: service_healthy}
+
+  # ── Cloud zone (simulated) ──────────────────────────────────────────────
+  cloud-db:
+    <<: *postgres
+    container_name: cloud-db
+    environment:
+      POSTGRES_DB: facetrack_cloud
+      POSTGRES_USER: facetrack
+      POSTGRES_PASSWORD: ${CLOUD_DB_PASSWORD:?Set CLOUD_DB_PASSWORD in .env (see docs/RUN_GUIDE.md)}
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C"
+    volumes:
+      - cloud-pgdata:/var/lib/postgresql/data
+      - ./certs:/certs-src:ro
+      - ./docker/postgres/pg_hba.conf:/etc/postgresql/pg_hba.conf:ro
+    networks: [cloud-net]
+
+  cloud-api:
+    build: {context: ., dockerfile: docker/app/Dockerfile}   # same image as office-api (cached)
+    image: facetrack-app:hybrid
+    container_name: cloud-api
+    restart: unless-stopped
+    environment:
+      FACETRACK_ROLE: cloud
+      PORT: "8443"
+      DATABASE_URL: postgresql://facetrack:${CLOUD_DB_PASSWORD}@cloud-db:5432/facetrack_cloud?sslmode=verify-full&sslrootcert=/certs/dev-cert.pem
+      SESSION_SECRET: ${SESSION_SECRET:?Set SESSION_SECRET in .env}  # signs the admin JWT
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-facetrack-demo}
+      SYNC_SERVICE_TOKEN: ${SYNC_SERVICE_TOKEN:?Set SYNC_SERVICE_TOKEN in .env}
+      OFFICE_PUBLIC_URL: https://localhost:8000
+      # No FERNET_KEY and no models: the cloud cannot read or make a face template.
+    ports:
+      - "127.0.0.1:8443:8443"
+    volumes:
+      - ./certs:/certs:ro
+    networks: [cloud-net, link-net]
+    depends_on:
+      cloud-db: {condition: service_healthy}
+    healthcheck: *apihealth
+
+  cloud-backup:
+    <<: *backup
+    container_name: cloud-backup
+    environment:
+      PGHOST: cloud-db
+      PGDATABASE: facetrack_cloud
+      PGUSER: facetrack
+      PGPASSWORD: ${CLOUD_DB_PASSWORD:?Set CLOUD_DB_PASSWORD in .env}
+      PGSSLMODE: verify-full
+      PGSSLROOTCERT: /certs/dev-cert.pem
+    volumes:
+      - cloud-backups:/backups
+      - ./certs/dev-cert.pem:/certs/dev-cert.pem:ro
+    networks: [cloud-net]
+    depends_on:
+      cloud-db: {condition: service_healthy}
+
+  # ── Single-process database (stage 3, before the split) ─────────────────
+  # Only for the host app with DATABASE_URL in .env: docker compose --profile monolith up -d db
+  db:
+    <<: *postgres
+    profiles: [monolith]
+    container_name: facetrack-db
+    environment:
+      POSTGRES_DB: facetrack
+      POSTGRES_USER: facetrack
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C"
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - facetrack-pgdata:/var/lib/postgresql/data
+      - ./certs:/certs-src:ro
+      - ./docker/postgres/pg_hba.conf:/etc/postgresql/pg_hba.conf:ro
+
+networks:
+  edge-net:
+    name: facetrack-edge-net
+    internal: true
+  cloud-net:
+    name: facetrack-cloud-net
+    internal: true
+  link-net:
+    name: facetrack-link-net
+
+volumes:
+  office-pgdata:
+  office-backups:
+  cloud-pgdata:
+  cloud-backups:
+  facetrack-pgdata:
