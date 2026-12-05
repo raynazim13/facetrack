@@ -190,5 +190,3 @@ MIT, see [LICENSE](LICENSE). The license covers the code in this repository, not
 ## Author
 
 Rayn, Taylor's University.
-
-FaceTrack builds on a senior student's face recognition project (InsightFace, FAISS, ONNX anti-spoofing and FastAPI). [docs/SENIOR_CODE_MAP.md](docs/SENIOR_CODE_MAP.md) records what was kept, changed or left out.
