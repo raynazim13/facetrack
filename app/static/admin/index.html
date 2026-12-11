@@ -64,7 +64,7 @@
         </div>
       </div>
       <form class="card filters" id="filterForm" style="padding:16px 18px">
-        <div class="field"><label for="fEmployee">Employee</label><select id="fEmployee"><option value="">All employees</option></select></div>
+        <div class="field"><label for="fEmployee">Search employee</label><select id="fEmployee"><option value="">All employees</option></select></div>
         <div class="field"><label for="fDepartment">Department</label><select id="fDepartment"><option value="">All departments</option></select></div>
         <div class="field"><label for="fFrom">From</label><input id="fFrom" type="date"></div>
         <div class="field"><label for="fTo">To</label><input id="fTo" type="date"></div>
@@ -179,7 +179,8 @@
             <div class="field"><label>Right (optional)</label><input type="file" accept="image/jpeg,image/png" disabled data-input><span class="photo-result" data-result></span></div></div>
           <p class="hint" style="margin-top:12px">Recent photo · Face clearly visible · Good lighting · No mask or sunglasses · One person only (JPEG or PNG).<br>Photos are deleted as soon as the face template is created. Nothing is kept in this browser.</p>
           <div class="notice" id="faceResult" role="status" hidden></div>
-          <button class="btn btn-sm btn-primary" style="margin-top:14px" type="submit" id="registerFaceBtn" disabled>Register face</button>
+          <button class="btn btn-sm btn-primary" style="margin-top:14px" type="submit" id="registerFaceBtn" disabled>Check photo and register face</button>
+          <p class="hint" id="registerNote" style="margin-top:8px">Each photo is checked for one clear face when you click this button.</p>
         </form>
       </div>
     </section>
@@ -282,7 +283,7 @@
           <p class="page-sub">Manage employee profiles and registered face data.</p>
         </div>
         <div style="display:flex;gap:12px;align-items:flex-end">
-          <div class="field search-field"><label for="eSearch">Search</label>
+          <div class="field search-field"><label for="eSearch">Search employee</label>
             <input id="eSearch" type="search" placeholder="Name or employee ID" autocomplete="off" aria-controls="employeeBody"></div>
           <div class="field"><label for="eDept">Department</label><select id="eDept"><option value="">All departments</option></select></div>
           <a class="btn btn-sm btn-dark" href="#/register">Register employee</a>

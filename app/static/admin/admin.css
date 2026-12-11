@@ -76,7 +76,7 @@ thead th {
   padding: 10px 12px; border-bottom: 1.5px solid var(--line-strong); white-space: nowrap; z-index: 1;
 }
 tbody td { padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: middle; }
-tbody tr:hover { background: rgba(217, 84, 30, .05); }
+tbody tr:hover { background: rgba(183, 65, 14, .05); }
 td.nowrap, th.nowrap { white-space: nowrap; }
 td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .table-foot { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 12px 16px; color: var(--muted); font-size: 15px; }

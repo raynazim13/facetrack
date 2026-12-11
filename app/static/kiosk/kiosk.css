@@ -45,7 +45,7 @@ body.kiosk { font-size: 22px; line-height: 1.45; display: flex; flex-direction: 
 /* Scanning: the oval is drawn solid, so the placeholder label sits below it, not across it */
 .scanning .camera-placeholder { align-items: flex-end; padding-bottom: 16px; font-size: 18px; }
 .scanning .face-frame { border-style: solid; border-color: var(--orange); animation: pulse 1.4s ease-in-out infinite; }
-@keyframes pulse { 50% { box-shadow: 0 0 0 10px rgba(217, 84, 30, .25); } }
+@keyframes pulse { 50% { box-shadow: 0 0 0 10px rgba(183, 65, 14, .25); } }
 .camera-hint { text-align: center; color: var(--muted); }
 .tips { margin: 14px 0 0; padding-left: 1.1em; }
 .tips li { margin: 10px 0; }

@@ -460,7 +460,7 @@
     $("#registerSub").textContent = replaceMode
       ? "Upload new photos. The current face template is replaced only if the new photos are accepted."
       : "Create an employee profile and register face photos.";
-    $("#registerFaceBtn").textContent = replaceMode ? "Replace face data" : "Register face";
+    $("#registerFaceBtn").textContent = replaceMode ? "Replace face data" : "Check photo and register face";
     showTarget();
     updateFaceLock();
   }
@@ -534,7 +534,7 @@
     btn.disabled = true;
     btn.textContent = "Checking photos...";
     const res = await api(`${OFFICE_URL}/api/employees/${encodeURIComponent(target.employee_id)}/face`, { method: replaceMode ? "PUT" : "POST", body: form });
-    btn.textContent = replaceMode ? "Replace face data" : "Register face";
+    btn.textContent = replaceMode ? "Replace face data" : "Check photo and register face";
     const photos = (res.body && res.body.photos) || [];
     photos.forEach((p) => {
       const out = $(`[data-photo="${p.slot}"] [data-result]`);
@@ -732,7 +732,7 @@
     const W = Math.max(260, box.clientWidth), H = 28, gap = 2;
     const parts = [
       { name: `On time (at or before ${cutoff})`, value: o.on_time, color: "var(--ink)", text: "#FFFFFF" },
-      { name: `Late (after ${cutoff})`, value: o.late, color: "var(--orange)", text: "#111111" },   // 4.7:1 on orange (white is only 4.0:1)
+      { name: `Late (after ${cutoff})`, value: o.late, color: "var(--orange)", text: "#FFFFFF" },   // 5.6:1 on #B7410E (near-black is only 3.4:1)
     ].filter((p) => p.value > 0);
     const s = svg("svg", { width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: "img",
       "aria-label": `Segmented bar: ${o.on_time} on time and ${o.late} late out of ${o.records} clock-ins (${o.late_share}% late).` });

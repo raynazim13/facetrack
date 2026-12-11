@@ -30,7 +30,7 @@ def test_admin_page_served_and_assets(client):
 
 def test_reuses_shared_theme():
     assert 'href="/static/css/theme.css"' in HTML
-    for hexcode in ("#F3EEE3", "#111111", "#D9541E"):
+    for hexcode in ("#F3EEE3", "#111111", "#B7410E"):
         assert hexcode.lower() not in CSS.lower(), "colours come from theme.css variables"
 
 

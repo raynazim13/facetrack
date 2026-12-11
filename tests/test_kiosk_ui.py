@@ -82,7 +82,7 @@ def test_employee_data_inserted_as_text_not_html():
 
 
 def test_palette_and_minimum_sizes():
-    assert "--cream: #F3EEE3" in CSS and "--ink: #111111" in CSS and "--orange: #D9541E" in CSS
+    assert "--cream: #F3EEE3" in CSS and "--ink: #111111" in CSS and "--orange: #B7410E" in CSS
     assert "body.kiosk { font-size: 22px" in CSS
     sizes = [int(s) for s in re.findall(r"font-size:\s*(\d+)px", CSS)]
     assert min(sizes) >= 15  # only the cue strip and preview bar go below 20px

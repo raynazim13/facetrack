@@ -9,8 +9,8 @@
      #4A463F on #F3EEE3  ~8.2:1    muted text
      #F3EEE3 on #111111  ~16.6:1   header text
      #A63C14 on #F7E1D6  ~5.1:1    darker orange for text at any size, also on the pale orange badges
-     #D9541E on #F3EEE3  ~3.5:1    orange only for large text (24px+ or 19px+ bold)
-     #FFFFFF on #D9541E  ~4.0:1    only on large labels: kiosk primary buttons are 22px+ bold
+     #B7410E on #F3EEE3  ~4.8:1    orange accent text and focus ring (passes AA)
+     #FFFFFF on #B7410E  ~5.6:1    kiosk primary buttons and orange chart labels
      #FFFFFF on #C64A18  ~4.8:1    small (16px) primary buttons in the admin portal
 */
 :root {
@@ -20,14 +20,14 @@
   --muted: #4A463F;
   --line: rgba(17, 17, 17, 0.16);
   --line-strong: rgba(17, 17, 17, 0.55);
-  --orange: #D9541E;
+  --orange: #B7410E;
   --orange-text: #A63C14;     /* darker orange when orange text must be smaller */
   --orange-strong: #C64A18;   /* darker orange behind small white labels (and button hover) */
   --orange-soft: #F7E1D6;
   --ok: #1F6B3A;
   --ok-soft: #E3F0E6;
   --warn-soft: #F6E9D9;
-  --focus: #D9541E;
+  --focus: #B7410E;
   --radius: 14px;
   --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
